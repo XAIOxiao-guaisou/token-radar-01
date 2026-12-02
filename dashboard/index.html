@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Radar</h1>
+    <p class="sub">Pre-token protocols, priced by what their sector already pays — and what to do about each one.</p>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<nav class="jump" aria-label="Jump to a section">
+<a href="#glossary">Glossary</a>
+<a href="#exec">In short</a>
+<a href="#whatif">What if the median moved?</a>
+<a href="#top10">Top 10 at a glance</a>
+<a href="#model">Model</a>
+<a href="#sectors">Sectors, compared</a>
+<a href="#board">Board</a>
+<a href="#board" data-live>Live</a>
+</nav>
+
+<section class="intro" aria-label="About this board">
+  <p><b>What this board is:</b> every protocol in the snapshot that records no token yet, ranked by what a token launch would be worth. Wrapped, staked, bridged and exchange products are left out — they are not protocols waiting on a launch of their own — and the snapshot's 40-protocol watchlist is always in.</p>
+  <p><b>What the number means:</b> the <b>implied value</b> is an estimate of what the protocol would be worth if it had a token priced like the tokens its sector already trades — built from its own locked value, growth and age. It is not a prediction that a token will launch, or when.</p>
+  <p><b>What to do next:</b> pick a row near the top, open it, and follow its farm plan — six steps with a cost and a time for each.</p>
+  <p><b>Reminders:</b> star a row (☆, first column) and switch a threshold on below — the page flags it quietly, from this snapshot only; there is no live data here.</p>
+  <details class="glossary" id="glossary"><summary>Glossary</summary>
+    <span><b>TVL</b> — the money users have actually locked in the protocol.</span>
+    <span><b>Implied value</b> — what the protocol would be worth with a token, priced off its sector's trading multiples.</span>
+    <span><b>Market cap</b> — what a token that already trades is worth in this snapshot (shown only on the Live tab).</span>
+  </details>
+</section>
+
+<section class="exec" id="exec" aria-label="In short"></section>
+
+<section class="top10" id="top10" aria-label="Top 10 at a glance"></section>
+
+<section class="model" id="model"></section>
+
+<section class="sectors-view" id="sectors" aria-label="Sectors compared"></section>
+
+<section class="controls" aria-label="Board controls">
+  <div class="tabs" role="tablist" aria-label="Board or live tokens">
+    <button id="tab-board" type="button" role="tab" aria-selected="true" aria-controls="board">Pre-token board</button>
+    <button id="tab-live" type="button" role="tab" aria-selected="false" aria-controls="board">Live tokens</button>
+  </div>
+  <label>Search <input id="q" type="search" placeholder="name…" autocomplete="off" aria-label="Search by name"></label>
+  <label>Category <select id="category" aria-label="Filter by category"></select></label>
+  <label>Sort <select id="sort" aria-label="Sort the board">
+    <option value="implied">Implied value ↓</option>
+    <option value="rank">Rank ↑</option>
+    <option value="tvl">TVL ↓</option>
+    <option value="growth">7-day change ↓</option>
+    <option value="age">Age ↓</option>
+    <option value="name">Name A–Z</option>
+    <option value="category">Category A–Z</option>
+  </select></label>
+</section>
+
+<section class="reminders" id="reminders" aria-label="Reminder settings">
+  <h2>Reminders</h2>
+  <p>Reminders watch only the protocols you star (☆, first column) — never the whole board at once. They are computed from the <span data-snapshot-date>snapshot</span> only: this page has no live prices, so a reminder can only repeat what the snapshot already says. Stars, thresholds and mutes last only while this page is open; nothing is stored or sent anywhere. The ☆ on a row is yours; the “watchlist” badge is the snapshot's own 40-protocol watchlist — a different thing.</p>
+  <div class="rem-fields">
+    <label>TVL 7-day change <select id="rem-tvl" aria-label="Remind me when a starred protocol's TVL 7-day change reaches">
+      <option value="0">Off</option>
+      <option value="10">&plusmn;10% or more</option>
+      <option value="20">&plusmn;20% or more</option>
+      <option value="50">&plusmn;50% or more</option>
+    </select></label>
+    <label>Implied value vs the board median <select id="rem-implied" aria-label="Remind me when a starred protocol's implied value is far from the board median">
+      <option value="0">Off</option>
+      <option value="2">2&times; the median, either way</option>
+      <option value="5">5&times; the median, either way</option>
+      <option value="10">10&times; the median, either way</option>
+    </select></label>
+    <label>Rank vs the current sort <select id="rem-rank" aria-label="Remind me when a starred protocol's place under the current sort is far from its snapshot rank">
+      <option value="0">Off</option>
+      <option value="10">10 places or more</option>
+      <option value="25">25 places or more</option>
+      <option value="50">50 places or more</option>
+    </select></label>
+  </div>
+  <p class="rem-state" id="rem-state">All reminders off.</p>
+</section>
+
+<section class="alerts" id="alerts" aria-live="polite" hidden></section>
+
+<main>
+  <p class="live-note" id="live-note" hidden>Live tokens already have a token that trades, so they are shown at their <b>market cap</b> — the market's own price, not an implied value. They are not ranked and never appear on the pre-token board.</p>
+  <div class="countrow">
+    <p class="count" id="count" aria-live="polite"></p>
+    <button id="clear-filters" type="button" hidden>Clear filters</button>
+  </div>
+  <div class="tablewrap">
+    <table id="board">
+      <thead><tr>
+        <th scope="col" class="starcol" aria-label="Star for reminders" title="Star for reminders">☆</th>
+        <th data-sort="rank" scope="col" class="num">#</th>
+        <th data-sort="name" scope="col">Protocol</th>
+        <th data-sort="category" scope="col">Category</th>
+        <th scope="col">Chains</th>
+        <th data-sort="tvl" scope="col" class="num">TVL (USD)</th>
+        <th data-sort="growth" scope="col" class="num">7d change</th>
+        <th data-sort="age" scope="col" class="num">Age</th>
+        <th data-sort="implied" scope="col" id="th-value" class="num">Implied value (USD)</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <section class="detail" id="detail" aria-live="polite"></section>
+  <noscript><p class="empty">This board needs JavaScript to render — every number it shows is in the data file beside this page.</p></noscript>
+</main>
+
+<footer>
+  <p>Implied value is this entry's own claim, from the snapshot's own figures. A protocol "records no token" when DefiLlama's record carries none; the record is not proof it has none.</p>
+  <p id="source"></p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
