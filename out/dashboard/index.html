@@ -1,21 +1,20 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar — pre-token protocols ranked by implied value</title>
+<title>Token Radar — pre-token protocols, priced by their sector</title>
 <link rel="stylesheet" href="app.css">
+<script src="../data.js" defer></script>
+<script src="app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>Token Radar</h1>
-    <p class="sub">Pre-token protocols, priced by what their sector already pays — and what to do about each one.</p>
-  </div>
-  <div class="meta" id="meta"></div>
+<main>
+<header>
+<h1>Token Radar</h1>
+<p id="meta">Snapshot 14 Nov 2026 · 758 protocols · 198 pre-token · 40 on the watchlist · priced by what each sector already pays</p>
 </header>
-
-<nav class="jump" aria-label="Jump to a section">
+<nav class="jump">
 <a href="#glossary">Glossary</a>
 <a href="#exec">In short</a>
 <a href="#whatif">What if the median moved?</a>
@@ -25,105 +24,53 @@
 <a href="#board">Board</a>
 <a href="#board" data-live>Live</a>
 </nav>
-
-<section class="intro" aria-label="About this board">
-  <p><b>What this board is:</b> every protocol in the snapshot that records no token yet, ranked by what a token launch would be worth. Wrapped, staked, bridged and exchange products are left out — they are not protocols waiting on a launch of their own — and the snapshot's 40-protocol watchlist is always in.</p>
-  <p><b>What the number means:</b> the <b>implied value</b> is an estimate of what the protocol would be worth if it had a token priced like the tokens its sector already trades — built from its own locked value, growth and age. It is not a prediction that a token will launch, or when.</p>
-  <p><b>What to do next:</b> pick a row near the top, open it, and follow its farm plan — six steps with a cost and a time for each.</p>
-  <p><b>Reminders:</b> star a row (☆, first column) and switch a threshold on below — the page flags it quietly, from this snapshot only; there is no live data here.</p>
-  <details class="glossary" id="glossary"><summary>Glossary</summary>
-    <span><b>TVL</b> — the money users have actually locked in the protocol.</span>
-    <span><b>Implied value</b> — what the protocol would be worth with a token, priced off its sector's trading multiples.</span>
-    <span><b>Market cap</b> — what a token that already trades is worth in this snapshot (shown only on the Live tab).</span>
-  </details>
-</section>
-
-<section class="exec" id="exec" aria-label="In short"></section>
-
-<section class="top10" id="top10" aria-label="Top 10 at a glance"></section>
-
+<p class="intro">Every pre-token protocol in the 14 Nov 2026 snapshot, priced by what its sector already pays: implied value = TVL × sector multiple × size damp × growth × maturity. A protocol with no token is ranked; a protocol whose token already trades sits apart on the Live tab, at its market cap, never mixed into the ranking. Nothing here is live — this page has no network and no prices newer than the snapshot.</p>
+<details class="glossary" id="glossary"><summary>Glossary</summary>
+<dl>
+<dt>TVL</dt><dd>Locked value — the dollars held in a protocol, from the snapshot.</dd>
+<dt>Implied value</dt><dd>TVL × sector multiple × damp × growth × maturity — what the protocol would be worth if it priced like its sector.</dd>
+<dt>Sector multiple</dt><dd>The median market-cap / TVL of the tokenized protocols in the same category. Below 5 peers, the snapshot-wide median ×0.214 is borrowed instead.</dd>
+<dt>Size damp</dt><dd>(TVL / $1B)^-0.15, clamped to [0.30, 1.60] — size counts less than one-for-one.</dd>
+<dt>Growth</dt><dd>1 + 0.35 × 7-day change, the change clamped to [-50%, +100%].</dd>
+<dt>Maturity</dt><dd>An age proxy, not a quality score: 0.55 + 0.45 × ln(1 + age) / ln(1 + 1095 days). Unknown age counts as 180 days.</dd>
+<dt>Watchlist</dt><dd>The snapshot's 40 pre-token protocols at or above the $50M floor.</dd>
+<dt>Farm plan</dt><dd>Six steps per row — wallet, deposit, weekly action, hold and exit, claim safely, log it.</dd>
+<dt>Confidence 1–5</dt><dd>How much data prices the row: more tokenized peers scores higher; a missing figure or a capped 7-day change costs one point.</dd>
+</dl>
+</details>
+<section class="exec" id="exec"><h2>In short</h2></section>
+<section class="top10" id="top10"><h2>Top 10 at a glance</h2><p class="top10-intro">Two lines each — rank, name and value, then the driver in one line. Click a row for its reasoning and farm plan.</p><ol></ol></section>
 <section class="model" id="model"></section>
-
-<section class="sectors-view" id="sectors" aria-label="Sectors compared"></section>
-
-<section class="controls" aria-label="Board controls">
-  <div class="tabs" role="tablist" aria-label="Board or live tokens">
-    <button id="tab-board" type="button" role="tab" aria-selected="true" aria-controls="board">Pre-token board</button>
-    <button id="tab-live" type="button" role="tab" aria-selected="false" aria-controls="board">Live tokens</button>
-  </div>
-  <label>Search <input id="q" type="search" placeholder="name…" autocomplete="off" aria-label="Search by name"></label>
-  <label>Category <select id="category" aria-label="Filter by category"></select></label>
-  <label>Sort <select id="sort" aria-label="Sort the board">
-    <option value="implied">Implied value ↓</option>
-    <option value="rank">Rank ↑</option>
-    <option value="tvl">TVL ↓</option>
-    <option value="growth">7-day change ↓</option>
-    <option value="age">Age ↓</option>
-    <option value="name">Name A–Z</option>
-    <option value="category">Category A–Z</option>
-  </select></label>
+<section class="sectors-view" id="sectors"><h2>Sectors, compared</h2><ul class="sec-sum"></ul></section>
+<div class="controls">
+<div class="tabs" role="tablist">
+<button type="button" id="tab-board" role="tab" aria-selected="true" aria-controls="board">Pre-token board</button>
+<button type="button" id="tab-live" role="tab" aria-selected="false" aria-controls="board">Live tokens</button>
+</div>
+<input id="q" type="search" placeholder="Search by name" aria-label="Search by name">
+<select id="category" aria-label="Category"><option value="">All categories</option></select>
+<select id="sort" aria-label="Sort"><option value="implied">Implied value</option><option value="tvl">TVL</option><option value="growth">7-day change</option><option value="age">Age</option><option value="name">Name</option></select>
+</div>
+<section id="reminders">
+<h2>Reminders</h2>
+<p>Star a row, switch a threshold on, and this page flags the starred protocol if the snapshot already crosses it. All three default to off, at most one reminder shows at a time, and nothing is stored or sent.</p>
+<label>TVL 7-day change <select id="rem-tvl" aria-label="TVL 7-day change threshold"><option value="">Off</option><option value="10">±10%</option><option value="20">±20%</option><option value="50">±50%</option></select></label>
+<label>Implied value vs board median <select id="rem-implied" aria-label="Implied value threshold"><option value="">Off</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="0.5">under 1/2</option><option value="0.2">under 1/5</option><option value="0.1">under 1/10</option></select></label>
+<label>Rank vs current sort <select id="rem-rank" aria-label="Rank threshold"><option value="">Off</option><option value="10">10 places</option><option value="25">25 places</option><option value="50">50 places</option></select></label>
+<p id="rem-state">Reminders are off.</p>
 </section>
-
-<section class="reminders" id="reminders" aria-label="Reminder settings">
-  <h2>Reminders</h2>
-  <p>Reminders watch only the protocols you star (☆, first column) — never the whole board at once. They are computed from the <span data-snapshot-date>snapshot</span> only: this page has no live prices, so a reminder can only repeat what the snapshot already says. Stars, thresholds and mutes last only while this page is open; nothing is stored or sent anywhere. The ☆ on a row is yours; the “watchlist” badge is the snapshot's own 40-protocol watchlist — a different thing.</p>
-  <div class="rem-fields">
-    <label>TVL 7-day change <select id="rem-tvl" aria-label="Remind me when a starred protocol's TVL 7-day change reaches">
-      <option value="0">Off</option>
-      <option value="10">&plusmn;10% or more</option>
-      <option value="20">&plusmn;20% or more</option>
-      <option value="50">&plusmn;50% or more</option>
-    </select></label>
-    <label>Implied value vs the board median <select id="rem-implied" aria-label="Remind me when a starred protocol's implied value is far from the board median">
-      <option value="0">Off</option>
-      <option value="2">2&times; the median, either way</option>
-      <option value="5">5&times; the median, either way</option>
-      <option value="10">10&times; the median, either way</option>
-    </select></label>
-    <label>Rank vs the current sort <select id="rem-rank" aria-label="Remind me when a starred protocol's place under the current sort is far from its snapshot rank">
-      <option value="0">Off</option>
-      <option value="10">10 places or more</option>
-      <option value="25">25 places or more</option>
-      <option value="50">50 places or more</option>
-    </select></label>
-  </div>
-  <p class="rem-state" id="rem-state">All reminders off.</p>
+<div id="alerts"></div>
+<p id="live-note" class="live-note">Live tokens are shown at their market cap from the same 14 Nov 2026 snapshot — not live prices.</p>
+<p id="count"></p>
+<button type="button" id="clear-filters">Clear filters</button>
+<section class="board-panel">
+<table id="board">
+<thead><tr><th aria-label="Star"></th><th data-sort="rank" class="num">Rank</th><th data-sort="name">Protocol</th><th data-sort="category">Category</th><th>Chains</th><th data-sort="tvl" class="num">TVL</th><th data-sort="growth" class="num">7d</th><th data-sort="age" class="num">Age</th><th id="th-value" class="num">Implied value</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
 </section>
-
-<section class="alerts" id="alerts" aria-live="polite" hidden></section>
-
-<main>
-  <p class="live-note" id="live-note" hidden>Live tokens already have a token that trades, so they are shown at their <b>market cap</b> — the market's own price, not an implied value. They are not ranked and never appear on the pre-token board.</p>
-  <div class="countrow">
-    <p class="count" id="count" aria-live="polite"></p>
-    <button id="clear-filters" type="button" hidden>Clear filters</button>
-  </div>
-  <div class="tablewrap">
-    <table id="board">
-      <thead><tr>
-        <th scope="col" class="starcol" aria-label="Star for reminders" title="Star for reminders">☆</th>
-        <th data-sort="rank" scope="col" class="num">#</th>
-        <th data-sort="name" scope="col">Protocol</th>
-        <th data-sort="category" scope="col">Category</th>
-        <th scope="col">Chains</th>
-        <th data-sort="tvl" scope="col" class="num">TVL (USD)</th>
-        <th data-sort="growth" scope="col" class="num">7d change</th>
-        <th data-sort="age" scope="col" class="num">Age</th>
-        <th data-sort="implied" scope="col" id="th-value" class="num">Implied value (USD)</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <section class="detail" id="detail" aria-live="polite"></section>
-  <noscript><p class="empty">This board needs JavaScript to render — every number it shows is in the data file beside this page.</p></noscript>
+<div id="detail" aria-live="polite"></div>
+<footer id="source">Source: DefiLlama protocols snapshot, 14 Nov 2026. Implied value is this entry's own claim, from the snapshot's own figures — not a prediction that a token will be issued, or when.</footer>
 </main>
-
-<footer>
-  <p>Implied value is this entry's own claim, from the snapshot's own figures. A protocol "records no token" when DefiLlama's record carries none; the record is not proof it has none.</p>
-  <p id="source"></p>
-</footer>
-
-<script src="../data.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
