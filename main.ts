@@ -1,35 +1,35 @@
-// Token Radar — entrypoint: snapshot in, board + dashboard + dossier out.
+// token-radar-01 entrypoint.
 //
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <kit>/input/snapshot.json
+// Reads the sealed snapshot, prices every rankable pre-token protocol
+// with the comparables model, and writes the shipped outputs: the board,
+// the page data, a copy of the static dashboard, and the dossier.
 //
-// Writes board.json, data.js, dashboard/, screenshots/ and dossier.json
-// into the output directory. Node 22.18+ required, standard library
-// only, no network. Run it twice and every file is byte-identical.
-
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, statSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parseSnapshot, buildRadar, selfCheck, MODEL } from './lib/model.ts';
+//   MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
+//
+// The outputs are deterministic: two runs on the same snapshot produce
+// byte-identical files. Nothing here fetches the network or reads the
+// live chain; every figure comes from the snapshot dated 2026-11-14.
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildRadar, MODEL, parseSnapshot, selfCheck } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
-const repoRoot = dirname(fileURLToPath(import.meta.url));
-
-function argValue(name: string): string | undefined {
+function flagValue(name, fallback) {
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]!;
-    if (a === `--${name}` && i + 1 < argv.length) return argv[i + 1];
-    if (a.startsWith(`--${name}=`)) return a.slice(name.length + 3);
+    if (argv[i] === `--${name}` && i + 1 < argv.length) return argv[i + 1];
+    const prefix = `--${name}=`;
+    if (argv[i].startsWith(prefix)) return argv[i].slice(prefix.length);
   }
-  return undefined;
+  return fallback;
 }
 
-const inputPath =
-  argValue('input') ??
-  join(repoRoot, '..', 'token-radar-01-kit', 'input', 'snapshot.json');
-const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? 'out');
+const inputPath = flagValue('input', '../token-radar-01-kit/input/snapshot.json');
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || flagValue('output', 'out');
+const repoRoot = new URL('.', import.meta.url).pathname;
 
-const snapshot = parseSnapshot(readFileSync(inputPath, 'utf8'));
+const snapshotText = readFileSync(inputPath, 'utf8');
+const snapshot = parseSnapshot(snapshotText);
 const { board, data } = buildRadar(snapshot, MODEL);
 selfCheck(board, data, snapshot);
 
@@ -37,37 +37,11 @@ mkdirSync(outDir, { recursive: true });
 mkdirSync(join(outDir, 'dashboard'), { recursive: true });
 mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 
-// The ranked board, one compact JSON object plus a trailing newline.
-writeFileSync(
-  join(outDir, 'board.json'),
-  JSON.stringify({ rows: board }) + '\n',
-  'utf8',
-);
+writeFileSync(join(outDir, 'board.json'), JSON.stringify({ rows: board }) + '\n');
+writeFileSync(join(outDir, 'data.js'), 'window.RADAR=' + JSON.stringify(data) + ';\n');
+cpSync(join(repoRoot, 'dashboard'), join(outDir, 'dashboard'), { recursive: true });
+writeFileSync(join(outDir, 'dossier.json'), buildDossier(outDir, { text_max_bytes: 65536 }));
 
-// The dashboard's data beside the page: one assignment, same shape.
-writeFileSync(
-  join(outDir, 'data.js'),
-  'window.RADAR=' + JSON.stringify(data) + ';\n',
-  'utf8',
-);
-
-// The static page and the three screenshots, copied whole.
-const dashboardOut = join(outDir, 'dashboard');
-rmSync(dashboardOut, { recursive: true, force: true });
-cpSync(join(repoRoot, 'dashboard'), dashboardOut, { recursive: true });
-const shotsOut = join(outDir, 'screenshots');
-rmSync(shotsOut, { recursive: true, force: true });
-cpSync(join(repoRoot, 'screenshots'), shotsOut, { recursive: true });
-
-// The dossier: the dashboard's source plus the screenshots, canonical.
-const dossier = buildDossier(outDir, { text_max_bytes: 65536 });
-writeFileSync(join(outDir, 'dossier.json'), dossier);
-
-const dashBytes = ['index.html', 'app.css', 'app.js'].reduce(
-  (n, f) => n + statSync(join(dashboardOut, f)).size,
-  0,
-);
-console.log(`token-radar: ${board.length} rows, rank 1 ${board[0]!.name} ${board[0]!.implied_value_usd}`);
-console.log(`board.json ${statSync(join(outDir, 'board.json')).size} bytes, data.js ${statSync(join(outDir, 'data.js')).size} bytes`);
-console.log(`dashboard source ${dashBytes} bytes (${65536 - dashBytes} bytes of headroom)`);
-console.log(`dossier.json ${statSync(join(outDir, 'dossier.json')).size} bytes -> ${outDir}`);
+const top = board[0];
+console.log(`board: ${board.length} rows, rank 1 ${top.name} $${top.implied_value_usd.toLocaleString('en-US')}`);
+console.log(`wrote ${outDir}/board.json, ${outDir}/data.js, ${outDir}/dashboard/, ${outDir}/dossier.json`);
